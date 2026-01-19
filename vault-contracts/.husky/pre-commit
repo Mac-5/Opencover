@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ONLY export ABIs for the contracts in the list below.
+EXPORTED_ABIS=("CoveredMetavault")
+
+echo "Generating ABIs..."
+
+for cmd in forge jq; do
+  if ! command -v "${cmd}" >/dev/null 2>&1; then
+    echo "Required command '${cmd}' not found. Aborting commit." >&2
+    exit 1
+  fi
+done
+
+forge clean
+forge build
+
+mkdir -p abi
+
+for abi in "${EXPORTED_ABIS[@]}"; do
+  jq '.abi' "out/${abi}.sol/${abi}.json" > "abi/${abi}.json"
+  git add "abi/${abi}.json"
+done
+
+echo "ABIs generated and added to commit."
